@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Bill {{ bill.bill_no }}{% endblock %}
+{% block head %}
+<style>
+  .receipt { max-width: 380px; margin: 0 auto; background: #fff; padding: 20px;
+             border: 1px solid #ddd; font-family: "Courier New", monospace; }
+  .receipt h1 { text-align: center; font-size: 20px; margin-bottom: 2px; }
+  .receipt .center { text-align: center; }
+  .receipt hr { border: 0; border-top: 1px dashed #999; }
+  .receipt table { font-size: 13px; }
+  .receipt th, .receipt td { border-bottom: 0; padding: 3px 2px; }
+  @media print {
+    main { padding: 0; }
+    .receipt { border: 0; }
+    body { background: #fff; }
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="no-print" style="text-align:center; margin-bottom:12px">
+  <button class="btn" onclick="window.print()">Print Bill</button>
+  <a class="btn grey" href="{{ url_for('index') }}" style="text-decoration:none">New Bill</a>
+</div>
+<div class="receipt">
+  <h1>{{ business_name }}</h1>
+  <p class="center muted">Tax Invoice</p>
+  <hr>
+  <div class="total-line"><span>Bill No: {{ bill.bill_no }}</span><span>{{ bill.created_at }}</span></div>
+  <hr>
+  <table>
+    <tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
+    {% for l in lines %}
+    <tr>
+      <td>{{ l.name }}</td>
+      <td class="num">{{ l.qty }}</td>
+      <td class="num">{{ "%.2f"|format(l.price) }}</td>
+      <td class="num">{{ "%.2f"|format(l.amount) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <hr>
+  <div class="total-line"><span>Subtotal</span><span>₹{{ "%.2f"|format(bill.subtotal) }}</span></div>
+  {% if bill.discount_amt > 0 %}
+  <div class="total-line"><span>Discount ({{ bill.discount_pct }}%)</span><span>− ₹{{ "%.2f"|format(bill.discount_amt) }}</span></div>
+  {% endif %}
+  <div class="total-line"><span>CGST ({{ bill.gst_rate / 2 }}%)</span><span>₹{{ "%.2f"|format(bill.cgst) }}</span></div>
+  <div class="total-line"><span>SGST ({{ bill.gst_rate / 2 }}%)</span><span>₹{{ "%.2f"|format(bill.sgst) }}</span></div>
+  <div class="total-line grand"><span>Grand Total</span><span>₹{{ "%.2f"|format(bill.grand_total) }}</span></div>
+  <hr>
+  <p class="center muted">Thank you! Visit again.</p>
+</div>
+{% endblock %}

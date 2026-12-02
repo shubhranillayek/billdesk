@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BillDesk — Restaurant & Cafe Billing</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         margin: 0; background: #f6f6f4; color: #222; }
+  header { background: #1f1e1b; color: #f5f0e8; padding: 12px 16px;
+           display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  header .brand { font-weight: 700; font-size: 18px; margin-right: auto; }
+  header button.tab { background: none; color: #f5f0e8; border: 1px solid #55524b;
+             border-radius: 20px; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+  header button.tab.active { background: #c96f4a; border-color: #c96f4a; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border: 1px solid #e3e0d8; border-radius: 10px;
+          padding: 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; }
+  td.num, th.num { text-align: right; }
+  input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+  input.qty { width: 70px; }
+  .btn { background: #c96f4a; color: #fff; border: 0; border-radius: 6px;
+         padding: 9px 16px; font-size: 14px; cursor: pointer; }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn.grey { background: #6b675e; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+  .field label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+  .total-line { display: flex; justify-content: space-between; font-size: 15px; padding: 4px 0; }
+  .grand { font-weight: 700; font-size: 18px; border-top: 2px solid #222; margin-top: 6px; padding-top: 8px; }
+  .muted { color: #777; font-size: 13px; }
+  .receipt { max-width: 380px; margin: 0 auto; background: #fff; padding: 20px;
+             border: 1px solid #ddd; font-family: "Courier New", monospace; }
+  .receipt h1 { text-align: center; margin-bottom: 2px; }
+  .receipt .center { text-align: center; }
+  .receipt hr { border: 0; border-top: 1px dashed #999; }
+  .receipt table { font-size: 13px; }
+  .receipt th, .receipt td { border-bottom: 0; padding: 3px 2px; }
+  .hidden { display: none; }
+  @media print {
+    header, .no-print { display: none !important; }
+    body { background: #fff; }
+    main { padding: 0; }
+    .receipt { border: 0; }
+    .screen-only { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<header class="no-print">
+  <span class="brand">BillDesk</span>
+  <button class="tab active" data-view="bill">New Bill</button>
+  <button class="tab" data-view="items">Menu Items</button>
+  <button class="tab" data-view="history">Bill History</button>
+</header>
+<main>
+
+  <!-- NEW BILL -->
+  <section id="view-bill">
+    <div class="card screen-only">
+      <h1>New Bill</h1>
+      <p class="muted" id="no-items" style="display:none">No menu items yet. Add items in the Menu Items tab first.</p>
+      <table id="bill-table">
+        <thead><tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th class="num">Qty</th><th class="num">Amount (₹)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="row" style="margin-top:14px">
+        <div class="field"><label>Discount %</label>
+          <input type="number" id="discount" min="0" max="100" step="0.5" value="0" style="width:100px"></div>
+      </div>
+      <div style="max-width:340px; margin-left:auto; margin-top:10px">
+        <div class="total-line"><span>Subtotal</span><span id="t-sub">₹0.00</span></div>
+        <div class="total-line"><span>Discount</span><span id="t-disc">− ₹0.00</span></div>
+        <div class="total-line"><span>CGST (2.5%)</span><span id="t-cgst">₹0.00</span></div>
+        <div class="total-line"><span>SGST (2.5%)</span><span id="t-sgst">₹0.00</span></div>
+        <div class="total-line grand"><span>Grand Total</span><span id="t-grand">₹0.00</span></div>
+      </div>
+      <div style="margin-top:14px; text-align:right">
+        <button class="btn" id="create-bill">Create Bill &amp; Print</button>
+      </div>
+    </div>
+    <div id="receipt-wrap" class="hidden"></div>
+  </section>
+
+  <!-- MENU ITEMS -->
+  <section id="view-items" class="hidden">
+    <div class="card">
+      <h1 id="item-form-title">Add Menu Item</h1>
+      <form id="item-form" class="row">
+        <input type="hidden" id="item-id">
+        <div class="field"><label>Name</label><input type="text" id="item-name" required></div>
+        <div class="field"><label>Category</label><input type="text" id="item-category" placeholder="General"></div>
+        <div class="field"><label>Price (₹)</label><input type="number" id="item-price" required min="0" step="0.01" style="width:110px"></div>
+        <button class="btn" type="submit">Save Item</button>
+        <button class="btn grey hidden" type="button" id="item-cancel">Cancel</button>
+      </form>
+    </div>
+    <div class="card">
+      <h1>Menu</h1>
+      <table id="items-table">
+        <thead><tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="muted" id="items-empty">No items yet.</p>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="hidden">
+    <div class="card screen-only">
+      <h1>Bill History</h1>
+      <div class="row" style="margin-bottom:12px">
+        <div class="field"><label>Date</label><input type="date" id="hist-date"></div>
+        <button class="btn small" id="hist-view">View</button>
+      </div>
+      <p><strong id="hist-total"></strong> <span class="muted" id="hist-count"></span></p>
+      <table id="hist-table">
+        <thead><tr><th>Bill No</th><th>Time</th><th class="num">Subtotal</th><th class="num">GST</th><th class="num">Grand Total</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="muted" id="hist-empty" style="display:none">No bills on this date.</p>
+    </div>
+    <div id="hist-receipt" class="hidden"></div>
+  </section>
+
+  <p class="muted no-print" style="text-align:center">Browser demo — data stays in this browser (localStorage). For a shared, backed-up setup, run the Flask version from the GitHub repo.</p>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Config
+// ---------------------------------------------------------------------------
+const BUSINESS_NAME = "My Restaurant";
+const GST_RATE = 5.0; // total GST %, split equally into CGST + SGST
+
+// ---------------------------------------------------------------------------
+// Storage (localStorage)
+// ---------------------------------------------------------------------------
+const store = {
+  load(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch { return fallback; }
+  },
+  save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+};
+let items = store.load("billdesk_items", []);
+let bills = store.load("billdesk_bills", []);
+
+// ---------------------------------------------------------------------------
+// Helpers — same math as the Flask version
+// ---------------------------------------------------------------------------
+const r2 = n => Math.round(n * 100) / 100;
+function computeTotals(lines, discountPct) {
+  const subtotal = r2(lines.reduce((s, l) => s + l.price * l.qty, 0));
+  const discountAmt = r2(subtotal * discountPct / 100);
+  const taxable = r2(subtotal - discountAmt);
+  const gst = r2(taxable * GST_RATE / 100);
+  const cgst = r2(gst / 2);
+  const sgst = r2(gst - cgst); // cgst + sgst == gst exactly
+  return { subtotal, discountAmt, taxable, cgst, sgst, grandTotal: r2(taxable + gst) };
+}
+function todayIST() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
+}
+function nowIST() {
+  const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+const fmt = n => "₹" + Number(n).toFixed(2);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------
+document.querySelectorAll("header .tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("header .tab").forEach(b => b.classList.toggle("active", b === btn));
+    ["bill", "items", "history"].forEach(v =>
+      document.getElementById("view-" + v).classList.toggle("hidden", v !== btn.dataset.view));
+    if (btn.dataset.view === "history") renderHistory();
+    if (btn.dataset.view === "bill") renderBillTable();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Menu items
+// ---------------------------------------------------------------------------
+function renderItems() {
+  const tbody = document.querySelector("#items-table tbody");
+  tbody.innerHTML = "";
+  document.getElementById("items-empty").style.display = items.length ? "none" : "";
+  items.forEach(it => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${esc(it.name)}</td><td>${esc(it.category)}</td>
+      <td class="num">${it.price.toFixed(2)}</td>
+      <td style="white-space:nowrap"></td>`;
+    const edit = document.createElement("button");
+    edit.className = "btn small grey"; edit.textContent = "Edit";
+    edit.addEventListener("click", () => {
+      document.getElementById("item-id").value = it.id;
+      document.getElementById("item-name").value = it.name;
+      document.getElementById("item-category").value = it.category;
+      document.getElementById("item-price").value = it.price;
+      document.getElementById("item-form-title").textContent = "Edit Item";
+      document.getElementById("item-cancel").classList.remove("hidden");
+    });
+    const del = document.createElement("button");
+    del.className = "btn small"; del.textContent = "Delete"; del.style.marginLeft = "6px";
+    del.addEventListener("click", () => {
+      if (confirm("Delete " + it.name + "?")) {
+        items = items.filter(x => x.id !== it.id);
+        store.save("billdesk_items", items);
+        renderItems(); renderBillTable();
+      }
+    });
+    tr.lastElementChild.append(edit, del);
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById("item-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const id = document.getElementById("item-id").value;
+  const data = {
+    name: document.getElementById("item-name").value.trim(),
+    category: document.getElementById("item-category").value.trim() || "General",
+    price: parseFloat(document.getElementById("item-price").value)
+  };
+  if (!data.name || isNaN(data.price)) return;
+  if (id) {
+    Object.assign(items.find(x => x.id === Number(id)), data);
+  } else {
+    items.push({ id: Date.now(), ...data });
+  }
+  store.save("billdesk_items", items);
+  e.target.reset();
+  document.getElementById("item-id").value = "";
+  document.getElementById("item-form-title").textContent = "Add Menu Item";
+  document.getElementById("item-cancel").classList.add("hidden");
+  renderItems(); renderBillTable();
+});
+document.getElementById("item-cancel").addEventListener("click", () => {
+  document.getElementById("item-form").reset();
+  document.getElementById("item-id").value = "";
+  document.getElementById("item-form-title").textContent = "Add Menu Item";
+  document.getElementById("item-cancel").classList.add("hidden");
+});
+
+// ---------------------------------------------------------------------------
+// New bill
+// ---------------------------------------------------------------------------
+function renderBillTable() {
+  const tbody = document.querySelector("#bill-table tbody");
+  tbody.innerHTML = "";
+  document.getElementById("no-items").style.display = items.length ? "none" : "";
+  items.forEach(it => {
+    const tr = document.createElement("tr");
+    tr.dataset.price = it.price;
+    tr.innerHTML = `<td>${esc(it.name)}</td><td>${esc(it.category)}</td>
+      <td class="num">${it.price.toFixed(2)}</td>
+      <td class="num"><input class="qty" type="number" min="0" value="0" data-id="${it.id}"></td>
+      <td class="num line-amt">0.00</td>`;
+    tbody.appendChild(tr);
+  });
+  recalc();
+}
+function currentLines() {
+  const lines = [];
+  document.querySelectorAll("#bill-table tbody tr").forEach(tr => {
+    const qty = parseInt(tr.querySelector(".qty").value) || 0;
+    if (qty > 0) {
+      const it = items.find(x => x.id === Number(tr.querySelector(".qty").dataset.id));
+      lines.push({ name: it.name, price: it.price, qty, amount: r2(it.price * qty) });
+    }
+  });
+  return lines;
+}
+function recalc() {
+  document.querySelectorAll("#bill-table tbody tr").forEach(tr => {
+    const qty = parseInt(tr.querySelector(".qty").value) || 0;
+    tr.querySelector(".line-amt").textContent = (parseFloat(tr.dataset.price) * qty).toFixed(2);
+  });
+  const disc = parseFloat(document.getElementById("discount").value) || 0;
+  const t = computeTotals(currentLines(), disc);
+  document.getElementById("t-sub").textContent = fmt(t.subtotal);
+  document.getElementById("t-disc").textContent = "− " + fmt(t.discountAmt);
+  document.getElementById("t-cgst").textContent = fmt(t.cgst);
+  document.getElementById("t-sgst").textContent = fmt(t.sgst);
+  document.getElementById("t-grand").textContent = fmt(t.grandTotal);
+}
+document.getElementById("bill-table").addEventListener("input", recalc);
+document.getElementById("discount").addEventListener("input", recalc);
+
+function receiptHTML(bill) {
+  const rows = bill.lines.map(l =>
+    `<tr><td>${esc(l.name)}</td><td class="num">${l.qty}</td><td class="num">${l.price.toFixed(2)}</td><td class="num">${l.amount.toFixed(2)}</td></tr>`).join("");
+  const discRow = bill.discountAmt > 0
+    ? `<div class="total-line"><span>Discount (${bill.discountPct}%)</span><span>− ${fmt(bill.discountAmt)}</span></div>` : "";
+  return `<div class="receipt">
+    <h1>${esc(BUSINESS_NAME)}</h1>
+    <p class="center muted">Tax Invoice</p><hr>
+    <div class="total-line"><span>Bill No: ${bill.billNo}</span><span>${bill.createdAt}</span></div><hr>
+    <table><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>${rows}</table><hr>
+    <div class="total-line"><span>Subtotal</span><span>${fmt(bill.subtotal)}</span></div>
+    ${discRow}
+    <div class="total-line"><span>CGST (${GST_RATE / 2}%)</span><span>${fmt(bill.cgst)}</span></div>
+    <div class="total-line"><span>SGST (${GST_RATE / 2}%)</span><span>${fmt(bill.sgst)}</span></div>
+    <div class="total-line grand"><span>Grand Total</span><span>${fmt(bill.grandTotal)}</span></div><hr>
+    <p class="center muted">Thank you! Visit again.</p></div>
+    <div class="no-print" style="text-align:center; margin-top:12px">
+      <button class="btn" onclick="window.print()">Print Bill</button>
+      <button class="btn grey" onclick="document.getElementById('receipt-wrap').classList.add('hidden')">Close</button>
+    </div>`;
+}
+document.getElementById("create-bill").addEventListener("click", () => {
+  const lines = currentLines();
+  if (!lines.length) { alert("Add at least one item quantity."); return; }
+  const disc = parseFloat(document.getElementById("discount").value) || 0;
+  const t = computeTotals(lines, disc);
+  const date = todayIST();
+  const seq = bills.filter(b => b.date === date).length + 1;
+  const bill = {
+    billNo: date.replaceAll("-", "") + "-" + String(seq).padStart(3, "0"),
+    date, createdAt: nowIST(), lines,
+    discountPct: disc, ...t
+  };
+  bills.push(bill);
+  store.save("billdesk_bills", bills);
+  const wrap = document.getElementById("receipt-wrap");
+  wrap.innerHTML = receiptHTML(bill);
+  wrap.classList.remove("hidden");
+  document.querySelectorAll("#bill-table .qty").forEach(q => q.value = 0);
+  document.getElementById("discount").value = 0;
+  recalc();
+});
+
+// ---------------------------------------------------------------------------
+// History
+// ---------------------------------------------------------------------------
+function renderHistory() {
+  const dateEl = document.getElementById("hist-date");
+  if (!dateEl.value) dateEl.value = todayIST();
+  const day = bills.filter(b => b.date === dateEl.value).slice().reverse();
+  const tbody = document.querySelector("#hist-table tbody");
+  tbody.innerHTML = "";
+  day.forEach((b, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${b.billNo}</td><td>${b.createdAt.slice(11, 16)}</td>
+      <td class="num">${b.subtotal.toFixed(2)}</td>
+      <td class="num">${(b.cgst + b.sgst).toFixed(2)}</td>
+      <td class="num">${b.grandTotal.toFixed(2)}</td><td></td>`;
+    const btn = document.createElement("button");
+    btn.className = "btn small grey"; btn.textContent = "View / Reprint";
+    btn.addEventListener("click", () => {
+      const wrap = document.getElementById("hist-receipt");
+      wrap.innerHTML = receiptHTML(b);
+      wrap.classList.remove("hidden");
+      wrap.scrollIntoView({ behavior: "smooth" });
+    });
+    tr.lastElementChild.appendChild(btn);
+    tbody.appendChild(tr);
+  });
+  document.getElementById("hist-total").textContent =
+    `Total for ${dateEl.value}: ${fmt(day.reduce((s, b) => s + b.grandTotal, 0))}`;
+  document.getElementById("hist-count").textContent = `(${day.length} bills)`;
+  document.getElementById("hist-empty").style.display = day.length ? "none" : "";
+}
+document.getElementById("hist-view").addEventListener("click", renderHistory);
+
+// Init
+renderItems();
+renderBillTable();
+</script>
+</body>
+</html>

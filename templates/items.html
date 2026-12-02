@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Menu Items{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{% if edit_item %}Edit Item{% else %}Add Menu Item{% endif %}</h1>
+  <form method="post" class="row"
+        action="{% if edit_item %}{{ url_for('update_item', item_id=edit_item.id) }}{% else %}{{ url_for('add_item') }}{% endif %}">
+    <div class="field">
+      <label>Name</label>
+      <input type="text" name="name" required value="{{ edit_item.name if edit_item else '' }}">
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <input type="text" name="category" placeholder="General" value="{{ edit_item.category if edit_item else '' }}">
+    </div>
+    <div class="field">
+      <label>Price (₹)</label>
+      <input type="number" name="price" required min="0" step="0.01" style="width:110px"
+             value="{{ edit_item.price if edit_item else '' }}">
+    </div>
+    <button class="btn" type="submit">{% if edit_item %}Save Changes{% else %}Add Item{% endif %}</button>
+    {% if edit_item %}<a href="{{ url_for('items_list') }}">Cancel</a>{% endif %}
+  </form>
+</div>
+<div class="card">
+  <h2>Menu</h2>
+  {% if items %}
+  <table>
+    <tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th></th></tr>
+    {% for item in items %}
+    <tr>
+      <td>{{ item.name }}</td>
+      <td>{{ item.category }}</td>
+      <td class="num">{{ "%.2f"|format(item.price) }}</td>
+      <td style="white-space:nowrap">
+        <a href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('delete_item', item_id=item.id) }}"
+              style="display:inline" onsubmit="return confirm('Delete {{ item.name }}?')">
+          <button class="btn small grey" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No items yet. Add your first menu item above.</p>
+  {% endif %}
+</div>
+{% endblock %}

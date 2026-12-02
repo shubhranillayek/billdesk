@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Bill History{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Bill History</h1>
+  <form method="get" class="row" style="margin-bottom:12px">
+    <div class="field">
+      <label>Date</label>
+      <input type="date" name="date" value="{{ date_filter }}">
+    </div>
+    <button class="btn small" type="submit">View</button>
+  </form>
+  <p><strong>Total for {{ date_filter }}: ₹{{ "%.2f"|format(day_total) }}</strong>
+     <span class="muted">({{ bills|length }} bills)</span></p>
+  {% if bills %}
+  <table>
+    <tr><th>Bill No</th><th>Time</th><th class="num">Subtotal</th><th class="num">GST</th><th class="num">Grand Total</th><th></th></tr>
+    {% for b in bills %}
+    <tr>
+      <td>{{ b.bill_no }}</td>
+      <td>{{ b.created_at[11:16] }}</td>
+      <td class="num">{{ "%.2f"|format(b.subtotal) }}</td>
+      <td class="num">{{ "%.2f"|format(b.cgst + b.sgst) }}</td>
+      <td class="num">{{ "%.2f"|format(b.grand_total) }}</td>
+      <td><a href="{{ url_for('view_bill', bill_id=b.id) }}">View / Reprint</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No bills on this date.</p>
+  {% endif %}
+</div>
+{% endblock %}

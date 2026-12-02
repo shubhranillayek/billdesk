@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}New Bill{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>New Bill</h1>
+  {% if not items %}
+    <p class="muted">No menu items yet. <a href="{{ url_for('items_list') }}">Add items first</a>.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('create_bill') }}" id="bill-form">
+    <table>
+      <tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th class="num">Qty</th><th class="num">Amount (₹)</th></tr>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.name }}<input type="hidden" name="item_id" value="{{ item.id }}"></td>
+        <td>{{ item.category }}</td>
+        <td class="num" data-price="{{ item.price }}">{{ "%.2f"|format(item.price) }}</td>
+        <td class="num"><input class="qty" type="number" name="qty_{{ item.id }}" min="0" value="0"></td>
+        <td class="num line-amt">0.00</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <div style="margin-top:14px" class="row">
+      <div class="field">
+        <label>Discount %</label>
+        <input type="number" id="discount" name="discount_pct" min="0" max="100" step="0.5" value="0" style="width:100px">
+      </div>
+    </div>
+    <div style="max-width:340px; margin-left:auto; margin-top:10px">
+      <div class="total-line"><span>Subtotal</span><span id="t-sub">₹0.00</span></div>
+      <div class="total-line"><span>Discount</span><span id="t-disc">− ₹0.00</span></div>
+      <div class="total-line"><span>CGST ({{ gst_rate / 2 }}%)</span><span id="t-cgst">₹0.00</span></div>
+      <div class="total-line"><span>SGST ({{ gst_rate / 2 }}%)</span><span id="t-sgst">₹0.00</span></div>
+      <div class="total-line grand"><span>Grand Total</span><span id="t-grand">₹0.00</span></div>
+    </div>
+    <div style="margin-top:14px; text-align:right">
+      <button class="btn" type="submit">Create Bill &amp; Print</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+<script>
+  const GST = {{ gst_rate }};
+  const rows = document.querySelectorAll('#bill-form table tr');
+  function recalc() {
+    let sub = 0;
+    document.querySelectorAll('#bill-form table tr').forEach(tr => {
+      const priceEl = tr.querySelector('[data-price]');
+      const qtyEl = tr.querySelector('.qty');
+      if (!priceEl || !qtyEl) return;
+      const amt = parseFloat(priceEl.dataset.price) * (parseInt(qtyEl.value) || 0);
+      tr.querySelector('.line-amt').textContent = amt.toFixed(2);
+      sub += amt;
+    });
+    const discPct = parseFloat(document.getElementById('discount').value) || 0;
+    const disc = sub * discPct / 100;
+    const taxable = sub - disc;
+    const gst = taxable * GST / 100;
+    const cgst = Math.round((gst / 2) * 100) / 100;
+    const sgst = gst - cgst;
+    document.getElementById('t-sub').textContent = '₹' + sub.toFixed(2);
+    document.getElementById('t-disc').textContent = '− ₹' + disc.toFixed(2);
+    document.getElementById('t-cgst').textContent = '₹' + cgst.toFixed(2);
+    document.getElementById('t-sgst').textContent = '₹' + sgst.toFixed(2);
+    document.getElementById('t-grand').textContent = '₹' + (taxable + gst).toFixed(2);
+  }
+  document.querySelectorAll('.qty, #discount').forEach(el => el.addEventListener('input', recalc));
+  recalc();
+</script>
+{% endblock %}
