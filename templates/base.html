@@ -22,7 +22,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; }
   td.num, th.num { text-align: right; }
-  input[type=text], input[type=number], input[type=date], input[type=tel] {
+  input[type=text], input[type=number], input[type=date], input[type=tel], input[type=password] {
     padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
   input[type=number].qty { width: 56px; text-align: center; }
   .btn { background: #c96f4a; color: #fff; border: 0; border-radius: 6px;
@@ -49,6 +49,13 @@
   .stat .label { font-size: 12px; color: #666; text-transform: uppercase;
                  letter-spacing: .04em; }
   .stat .value { font-size: 26px; font-weight: 700; margin: 6px 0 2px; }
+  .flash { padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 14px; }
+  .flash.error { background: #fdecea; border: 1px solid #e5a49d; color: #7a1f16; }
+  .flash.success { background: #e9f6ec; border: 1px solid #9fd3ab; color: #14532d; }
+  .badge-cancelled { background: #b3261e; color: #fff; border-radius: 10px;
+                     padding: 1px 8px; font-size: 12px; font-weight: 700; }
+  tr.cancelled td { color: #999; text-decoration: line-through; }
+  tr.cancelled td .badge-cancelled { text-decoration: none; }
   @media print { header, .no-print { display: none !important; } }
 </style>
 {% block head %}{% endblock %}
@@ -56,14 +63,28 @@
 <body>
 <header class="no-print">
   <span class="brand">{{ business.name }}</span>
+  {% if account == 'demo' %}<span style="background:#e8d9a8;color:#5c4a00;border-radius:10px;padding:1px 10px;font-size:12px;font-weight:700">DEMO</span>{% endif %}
+  {% if logged_in %}
   <a href="{{ url_for('index') }}">New Bill</a>
   <a href="{{ url_for('items_list') }}">Inventory</a>
   <a href="{{ url_for('customers') }}">Customers</a>
   <a href="{{ url_for('sales') }}">Sales</a>
   <a href="{{ url_for('history') }}">Bill History</a>
   <a href="{{ url_for('business') }}">Business</a>
+  <a href="{{ url_for('backup') }}">Backup DB</a>
+  <a href="{{ url_for('export_bills_csv') }}">Export CSV</a>
+  <form method="post" action="{{ url_for('logout') }}" style="display:inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" style="background:none;border:1px solid #55524b;border-radius:20px;color:#f5f0e8;padding:6px 12px;font-size:14px;cursor:pointer">Logout</button>
+  </form>
+  {% endif %}
 </header>
 <main>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="flash {{ category }}">{{ message }}</div>
+  {% endfor %}
+{% endwith %}
 {% block content %}{% endblock %}
 </main>
 </body>

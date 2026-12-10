@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Not Enough Stock{% endblock %}
+{% block content %}
+<div class="card" style="border:2px solid #b3261e">
+  <h1 style="color:#b3261e">⚠ Not enough stock — inventory nahi hai</h1>
+  <p>The bill has <strong>not</strong> been created yet. These items do not
+     have enough stock for the quantity entered:</p>
+  <table>
+    <tr><th>Item</th><th class="num">In stock</th><th class="num">You entered</th></tr>
+    {% for o in oversells %}
+    <tr>
+      <td><strong>{{ o.name }}</strong></td>
+      <td class="num">{{ o.stock }}</td>
+      <td class="num">{{ o.qty }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% for o in oversells %}
+  <p style="margin:8px 0 0"><strong>{{ o.name }}:</strong> only {{ o.stock }} in stock, you entered {{ o.qty }}.</p>
+  {% endfor %}
+  <p class="muted">Bill total would be ₹{{ "%.2f"|format(totals.grand_total) }}.
+     If you proceed anyway, the bill is created with the full quantity and
+     stock goes to 0.</p>
+  <p><strong>Do you still want to proceed?</strong></p>
+
+  {% macro bill_fields() %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+    <input type="hidden" name="discount_pct" value="{{ discount_pct }}">
+    <input type="hidden" name="customer_name" value="{{ customer_name }}">
+    <input type="hidden" name="customer_phone" value="{{ customer_phone }}">
+    {% for iid, qty in wanted %}
+    <input type="hidden" name="item_id" value="{{ iid }}">
+    <input type="hidden" name="qty_{{ iid }}" value="{{ qty }}">
+    {% endfor %}
+  {% endmacro %}
+
+  <div class="row">
+    <form method="post" action="{{ url_for('create_bill') }}">
+      {{ bill_fields() }}
+      <input type="hidden" name="oversell_confirmed" value="1">
+      <input type="hidden" name="oversell_warned" value="{{ oversell_warned }}">
+      <input type="hidden" name="oversell_signature" value="{{ oversell_signature }}">
+      <button class="btn" type="submit">Proceed anyway</button>
+    </form>
+    <form method="post" action="{{ url_for('oversell_cancel') }}">
+      {{ bill_fields() }}
+      <button class="btn grey" type="submit">Cancel — back to billing</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

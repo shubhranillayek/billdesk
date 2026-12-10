@@ -5,29 +5,40 @@
   <h1>Business Profile</h1>
   {% if saved %}<p><strong>Saved.</strong> <span class="muted">Your receipts and header now use these details.</span></p>{% endif %}
   <form method="post" action="{{ url_for('business') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="field" style="margin-bottom:12px">
       <label>Business Name</label>
-      <input type="text" name="business_name" style="width:100%; max-width:420px"
+      <input type="text" name="business_name" maxlength="100" style="width:100%; max-width:420px"
              placeholder="My Restaurant"
              value="{{ business.name if business.name != 'My Restaurant' else '' }}">
     </div>
     <div class="field" style="margin-bottom:12px">
       <label>Address</label>
-      <input type="text" name="business_address" style="width:100%; max-width:420px"
+      <input type="text" name="business_address" maxlength="300" style="width:100%; max-width:420px"
              placeholder="Shop address" value="{{ business.address }}">
     </div>
     <div class="field" style="margin-bottom:12px">
       <label>Phone</label>
-      <input type="tel" name="business_phone" style="width:100%; max-width:420px"
+      <input type="tel" name="business_phone" maxlength="20" style="width:100%; max-width:420px"
              placeholder="Phone number" value="{{ business.phone }}">
     </div>
     <div class="field" style="margin-bottom:16px">
       <label>GSTIN</label>
-      <input type="text" name="business_gstin" style="width:100%; max-width:420px"
+      <input type="text" name="business_gstin" maxlength="15" style="width:100%; max-width:420px"
              placeholder="GSTIN (optional)" value="{{ business.gstin }}">
     </div>
     <button class="btn" type="submit">Save Business Profile</button>
   </form>
   <p class="muted">These details appear on the printed bill. Leave a field blank to hide it on the receipt.</p>
+</div>
+<div class="card">
+  <h1>Backup &amp; Export</h1>
+  <p class="muted">Download a full copy of the database, or export all bills as CSV.
+  Backups are manual — nothing is uploaded or backed up automatically. Keep the
+  downloaded file somewhere safe (another drive / cloud folder you control).</p>
+  <p>
+    <a class="btn" href="{{ url_for('backup') }}" style="text-decoration:none">Download DB Backup</a>
+    <a class="btn grey" href="{{ url_for('export_bills_csv') }}" style="text-decoration:none">Export Bills CSV</a>
+  </p>
 </div>
 {% endblock %}

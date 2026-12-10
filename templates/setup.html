@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}First-time Setup{% endblock %}
+{% block content %}
+<div class="card" style="max-width:460px; margin:24px auto">
+  <h1>First-time Setup</h1>
+  <p>Welcome to BillDesk. Choose your <strong>admin password</strong> — you
+  will need it to log in every time. There is no default owner password;
+  the one you set here is your personal account. It is stored only as a
+  secure hash.</p>
+  <div style="background:#fff8e6; border:1px solid #e8d9a8; border-radius:8px;
+              padding:12px 14px; margin-bottom:16px; font-size:14px">
+    <strong>Just want to try it first?</strong> Use the demo login —
+    username <code>{{ demo_username }}</code>, password
+    <code>{{ demo_password }}</code> — on the
+    <a href="{{ url_for('login') }}">login page</a>. You can create your
+    personal account here any time.
+  </div>
+  <p class="muted">Write it down somewhere safe. If you forget it, it can
+  only be reset by someone with direct access to the database file.</p>
+  <form method="post" action="{{ url_for('setup') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field" style="margin-bottom:12px">
+      <label>Choose admin password (at least 8 characters)</label>
+      <input type="password" name="password" required minlength="8"
+             autocomplete="new-password" style="width:100%">
+    </div>
+    <div class="field" style="margin-bottom:16px">
+      <label>Confirm password</label>
+      <input type="password" name="confirm_password" required minlength="8"
+             autocomplete="new-password" style="width:100%">
+    </div>
+    <button class="btn" type="submit" style="width:100%">Set Password &amp; Start</button>
+  </form>
+</div>
+{% endblock %}

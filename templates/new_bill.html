@@ -1,20 +1,24 @@
 {% extends "base.html" %}
 {% block title %}New Bill{% endblock %}
 {% block content %}
+{% set pre = prefill or {} %}
+{% set pre_qty = pre.get('qty', {}) %}
 <div class="card">
   <h1>New Bill</h1>
   {% if not items %}
     <p class="muted">No items yet. <a href="{{ url_for('items_list') }}">Add items first</a>.</p>
   {% else %}
   <form method="post" action="{{ url_for('create_bill') }}" id="bill-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
     <div class="row" style="margin-bottom:14px">
       <div class="field">
         <label>Customer Name (optional)</label>
-        <input type="text" name="customer_name" placeholder="Customer name">
+        <input type="text" name="customer_name" maxlength="100" placeholder="Customer name" value="{{ pre.get('customer_name', '') }}">
       </div>
       <div class="field">
         <label>Customer Phone (optional)</label>
-        <input type="tel" name="customer_phone" placeholder="Phone number">
+        <input type="tel" name="customer_phone" maxlength="20" placeholder="Phone number" value="{{ pre.get('customer_phone', '') }}">
       </div>
     </div>
     <table>
@@ -29,7 +33,7 @@
         <td class="num">
           <span class="stepper">
             <button type="button" class="step-btn" data-step="-1" aria-label="Decrease quantity of {{ item.name }}">−</button>
-            <input class="qty" type="number" name="qty_{{ item.id }}" min="0" value="0">
+            <input class="qty" type="number" name="qty_{{ item.id }}" min="0" max="9999" value="{{ pre_qty.get(item.id, 0) }}">
             <button type="button" class="step-btn" data-step="1" aria-label="Increase quantity of {{ item.name }}">+</button>
           </span>
         </td>
@@ -40,7 +44,7 @@
     <div style="margin-top:14px" class="row">
       <div class="field">
         <label>Discount %</label>
-        <input type="number" id="discount" name="discount_pct" min="0" max="100" step="0.5" value="0" style="width:100px">
+        <input type="number" id="discount" name="discount_pct" min="0" max="100" step="0.5" value="{{ pre.get('discount_pct', 0) }}" style="width:100px">
       </div>
     </div>
     <div style="max-width:340px; margin-left:auto; margin-top:10px">

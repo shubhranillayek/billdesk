@@ -5,17 +5,18 @@
   <h1>{% if edit_item %}Edit Item{% else %}Add Item{% endif %}</h1>
   <form method="post" class="row"
         action="{% if edit_item %}{{ url_for('update_item', item_id=edit_item.id) }}{% else %}{{ url_for('add_item') }}{% endif %}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <div class="field">
       <label>Name</label>
-      <input type="text" name="name" required value="{{ edit_item.name if edit_item else '' }}">
+      <input type="text" name="name" maxlength="100" required value="{{ edit_item.name if edit_item else '' }}">
     </div>
     <div class="field">
       <label>Category</label>
-      <input type="text" name="category" placeholder="General" value="{{ edit_item.category if edit_item else '' }}">
+      <input type="text" name="category" maxlength="50" placeholder="General" value="{{ edit_item.category if edit_item else '' }}">
     </div>
     <div class="field">
       <label>Price (₹)</label>
-      <input type="number" name="price" required min="0" step="0.01" style="width:110px"
+      <input type="number" name="price" required min="0.01" step="0.01" style="width:110px"
              value="{{ edit_item.price if edit_item else '' }}">
     </div>
     <div class="field">
@@ -44,6 +45,7 @@
         <a href="{{ url_for('edit_item', item_id=item.id) }}">Edit</a>
         <form method="post" action="{{ url_for('delete_item', item_id=item.id) }}"
               style="display:inline" onsubmit="return confirm('Delete this item?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <button class="btn small grey" type="submit">Delete</button>
         </form>
       </td>

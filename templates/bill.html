@@ -19,14 +19,25 @@
 {% block content %}
 <div class="no-print" style="text-align:center; margin-bottom:12px">
   <button class="btn" onclick="window.print()">Print Bill</button>
+  {% if not bill.cancelled %}
+  <form method="post" action="{{ url_for('void_bill', bill_id=bill.id) }}" style="display:inline"
+        onsubmit="return confirm('Cancel this bill? Stock will be restored and it will stop counting in sales.')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn grey" type="submit">Void / Cancel Bill</button>
+  </form>
+  {% endif %}
   <a class="btn grey" href="{{ url_for('index') }}" style="text-decoration:none">New Bill</a>
 </div>
+{% if reprint %}
+<script>window.addEventListener('load', function () { window.print(); });</script>
+{% endif %}
 <div class="receipt">
   <h1>{{ business.name }}</h1>
   {% if business.address %}<p class="center muted" style="margin:2px 0">{{ business.address }}</p>{% endif %}
   {% if business.phone %}<p class="center muted" style="margin:2px 0">Phone: {{ business.phone }}</p>{% endif %}
   {% if business.gstin %}<p class="center muted" style="margin:2px 0">GSTIN: {{ business.gstin }}</p>{% endif %}
   <p class="center muted">Tax Invoice</p>
+  {% if bill.cancelled %}<p class="center" style="color:#b3261e;font-weight:700;font-size:18px;border:2px solid #b3261e;padding:4px">CANCELLED{% if bill.cancelled_at %} · {{ bill.cancelled_at }}{% endif %}</p>{% endif %}
   <hr>
   <div class="total-line"><span>Bill No: {{ bill.bill_no }}</span><span>{{ bill.created_at }}</span></div>
   {% if bill.customer_name or bill.customer_phone %}
