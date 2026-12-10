@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BillDesk — Restaurant & Cafe Billing</title>
+<title>BillDesk — Restaurant &amp; Cafe Billing</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -18,28 +18,56 @@
   .card { background: #fff; border: 1px solid #e3e0d8; border-radius: 10px;
           padding: 16px; margin-bottom: 16px; }
   h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; vertical-align: middle; }
   td.num, th.num { text-align: right; }
-  input { padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-  input.qty { width: 70px; }
+  input, textarea { padding: 8px; border: 1px solid #ccc; border-radius: 6px;
+                    font-size: 14px; font-family: inherit; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; }
+  input.qty { width: 52px; text-align: center; padding: 8px 2px; }
+  .stepper { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .step-btn { width: 40px; height: 40px; min-width: 40px; border-radius: 50%;
+              border: 1px solid #c96f4a; background: #fff; color: #c96f4a;
+              font-size: 22px; line-height: 1; cursor: pointer; padding: 0;
+              touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .step-btn.plus { background: #c96f4a; color: #fff; }
+  .step-btn:active { transform: scale(0.94); }
+  .step-btn:disabled { opacity: 0.35; cursor: default; }
   .btn { background: #c96f4a; color: #fff; border: 0; border-radius: 6px;
          padding: 9px 16px; font-size: 14px; cursor: pointer; }
   .btn.small { padding: 5px 10px; font-size: 13px; }
   .btn.grey { background: #6b675e; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
   .field label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+  .field.grow { flex: 1 1 200px; }
+  .field.grow input { width: 100%; }
   .total-line { display: flex; justify-content: space-between; font-size: 15px; padding: 4px 0; }
   .grand { font-weight: 700; font-size: 18px; border-top: 2px solid #222; margin-top: 6px; padding-top: 8px; }
   .muted { color: #777; font-size: 13px; }
+  .stock-out { color: #b3261e; font-weight: 700; }
   .receipt { max-width: 380px; margin: 0 auto; background: #fff; padding: 20px;
              border: 1px solid #ddd; font-family: "Courier New", monospace; }
   .receipt h1 { text-align: center; margin-bottom: 2px; }
   .receipt .center { text-align: center; }
+  .receipt .logo { display: block; max-width: 140px; max-height: 80px; margin: 0 auto 8px; }
   .receipt hr { border: 0; border-top: 1px dashed #999; }
   .receipt table { font-size: 13px; }
   .receipt th, .receipt td { border-bottom: 0; padding: 3px 2px; }
   .hidden { display: none; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stat { flex: 1 1 220px; background: #faf8f4; border: 1px solid #e3e0d8;
+          border-radius: 10px; padding: 16px; }
+  .stat .label { font-size: 13px; color: #777; }
+  .stat .value { font-size: 28px; font-weight: 700; margin: 4px 0; }
+  .customer { border: 1px solid #e3e0d8; border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
+  .customer-head { width: 100%; background: #faf8f4; border: 0; padding: 12px 14px;
+                   display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline;
+                   text-align: left; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .customer-head .cname { font-weight: 700; font-size: 16px; margin-right: auto; }
+  .customer-detail { padding: 6px 14px 12px; }
+  .biz-logo-preview { max-width: 160px; max-height: 90px; display: block; margin-top: 8px; }
   @media print {
     header, .no-print { display: none !important; }
     body { background: #fff; }
@@ -51,10 +79,13 @@
 </head>
 <body>
 <header class="no-print">
-  <span class="brand">BillDesk</span>
+  <span class="brand" id="brand">BillDesk</span>
   <button class="tab active" data-view="bill">New Bill</button>
-  <button class="tab" data-view="items">Menu Items</button>
+  <button class="tab" data-view="items">Inventory</button>
+  <button class="tab" data-view="customers">Customers</button>
+  <button class="tab" data-view="sales">Sales</button>
   <button class="tab" data-view="history">Bill History</button>
+  <button class="tab" data-view="business">Business</button>
 </header>
 <main>
 
@@ -62,11 +93,19 @@
   <section id="view-bill">
     <div class="card screen-only">
       <h1>New Bill</h1>
-      <p class="muted" id="no-items" style="display:none">No menu items yet. Add items in the Menu Items tab first.</p>
-      <table id="bill-table">
-        <thead><tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th class="num">Qty</th><th class="num">Amount (₹)</th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div class="row" style="margin-bottom:14px">
+        <div class="field grow"><label>Customer Name (optional)</label>
+          <input type="text" id="customer-name" placeholder="Customer name"></div>
+        <div class="field grow"><label>Customer Phone (optional)</label>
+          <input type="tel" id="customer-phone" placeholder="Phone number"></div>
+      </div>
+      <p class="muted" id="no-items" style="display:none">No items yet. Add items in the Inventory tab first.</p>
+      <div class="table-wrap">
+        <table id="bill-table">
+          <thead><tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th class="num">Qty</th><th class="num">Amount (₹)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
       <div class="row" style="margin-top:14px">
         <div class="field"><label>Discount %</label>
           <input type="number" id="discount" min="0" max="100" step="0.5" value="0" style="width:100px"></div>
@@ -85,26 +124,69 @@
     <div id="receipt-wrap" class="hidden"></div>
   </section>
 
-  <!-- MENU ITEMS -->
+  <!-- INVENTORY -->
   <section id="view-items" class="hidden">
     <div class="card">
-      <h1 id="item-form-title">Add Menu Item</h1>
+      <h1 id="item-form-title">Add Item</h1>
       <form id="item-form" class="row">
         <input type="hidden" id="item-id">
         <div class="field"><label>Name</label><input type="text" id="item-name" required></div>
         <div class="field"><label>Category</label><input type="text" id="item-category" placeholder="General"></div>
         <div class="field"><label>Price (₹)</label><input type="number" id="item-price" required min="0" step="0.01" style="width:110px"></div>
+        <div class="field"><label>Stock Qty (blank = not tracked)</label>
+          <input type="number" id="item-stock" min="0" step="1" placeholder="Unlimited" style="width:150px"></div>
         <button class="btn" type="submit">Save Item</button>
         <button class="btn grey hidden" type="button" id="item-cancel">Cancel</button>
       </form>
+      <p class="muted">Leave stock blank for services or unlimited items. Tracked stock goes down automatically when a bill is created.</p>
     </div>
     <div class="card">
-      <h1>Menu</h1>
-      <table id="items-table">
-        <thead><tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <h1>Inventory</h1>
+      <div class="table-wrap">
+        <table id="items-table">
+          <thead><tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th class="num">Stock</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
       <p class="muted" id="items-empty">No items yet.</p>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section id="view-customers" class="hidden">
+    <div class="card">
+      <h1>Customers</h1>
+      <p class="muted">Tap a customer to see their previous purchases.</p>
+      <div id="customers-list"></div>
+      <p class="muted" id="customers-empty" style="display:none">No bills yet. Customers will appear here after the first bill.</p>
+    </div>
+  </section>
+
+  <!-- SALES -->
+  <section id="view-sales" class="hidden">
+    <div class="card">
+      <h1>Total Sales</h1>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Today's Sales</div>
+          <div class="value" id="sales-today">₹0.00</div>
+          <div class="muted" id="sales-today-count">0 bills</div>
+        </div>
+        <div class="stat">
+          <div class="label">Overall Sales</div>
+          <div class="value" id="sales-overall">₹0.00</div>
+          <div class="muted" id="sales-overall-count">0 bills</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Last 7 Days</h2>
+      <div class="table-wrap">
+        <table id="sales-table">
+          <thead><tr><th>Date</th><th class="num">Bills</th><th class="num">Total (₹)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -117,13 +199,44 @@
         <button class="btn small" id="hist-view">View</button>
       </div>
       <p><strong id="hist-total"></strong> <span class="muted" id="hist-count"></span></p>
-      <table id="hist-table">
-        <thead><tr><th>Bill No</th><th>Time</th><th class="num">Subtotal</th><th class="num">GST</th><th class="num">Grand Total</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
+      <div class="table-wrap">
+        <table id="hist-table">
+          <thead><tr><th>Bill No</th><th>Time</th><th>Customer</th><th class="num">Subtotal</th><th class="num">GST</th><th class="num">Grand Total</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
       <p class="muted" id="hist-empty" style="display:none">No bills on this date.</p>
     </div>
     <div id="hist-receipt" class="hidden"></div>
+  </section>
+
+  <!-- BUSINESS -->
+  <section id="view-business" class="hidden">
+    <div class="card">
+      <h1>Business Profile</h1>
+      <p class="muted">These details show on the printed receipt. Only the business name is required.</p>
+      <form id="business-form">
+        <div class="field" style="margin-bottom:12px"><label>Business Name *</label>
+          <input type="text" id="biz-name" required placeholder="My Restaurant" style="width:100%"></div>
+        <div class="field" style="margin-bottom:12px"><label>Address (optional)</label>
+          <textarea id="biz-address" placeholder="Shop address"></textarea></div>
+        <div class="row" style="margin-bottom:12px">
+          <div class="field grow"><label>Phone (optional)</label>
+            <input type="tel" id="biz-phone" placeholder="Phone number"></div>
+          <div class="field grow"><label>GSTIN (optional)</label>
+            <input type="text" id="biz-gstin" placeholder="GSTIN"></div>
+        </div>
+        <div class="field" style="margin-bottom:12px"><label>Logo (optional, image up to 300 KB)</label>
+          <input type="file" id="biz-logo-file" accept="image/*">
+          <img id="biz-logo-preview" class="biz-logo-preview hidden" alt="Business logo">
+          <div style="margin-top:8px">
+            <button class="btn small grey hidden" type="button" id="biz-logo-remove">Remove Logo</button>
+          </div>
+        </div>
+        <button class="btn" type="submit">Save Business Profile</button>
+        <span class="muted" id="biz-status" style="margin-left:10px"></span>
+      </form>
+    </div>
   </section>
 
   <p class="muted no-print" style="text-align:center">Browser demo — data stays in this browser (localStorage). For a shared, backed-up setup, run the Flask version from the GitHub repo.</p>
@@ -134,11 +247,12 @@
 // ---------------------------------------------------------------------------
 // Config
 // ---------------------------------------------------------------------------
-const BUSINESS_NAME = "My Restaurant";
+const DEFAULT_BUSINESS_NAME = "My Restaurant";
 const GST_RATE = 5.0; // total GST %, split equally into CGST + SGST
+const MAX_LOGO_BYTES = 300 * 1024;
 
 // ---------------------------------------------------------------------------
-// Storage (localStorage)
+// Storage (localStorage) — keys unchanged, old saved data keeps working
 // ---------------------------------------------------------------------------
 const store = {
   load(key, fallback) {
@@ -149,6 +263,8 @@ const store = {
 };
 let items = store.load("billdesk_items", []);
 let bills = store.load("billdesk_bills", []);
+let business = store.load("billdesk_business", {});
+if (!business || typeof business !== "object" || Array.isArray(business)) business = {};
 
 // ---------------------------------------------------------------------------
 // Helpers — same math as the Flask version
@@ -173,31 +289,136 @@ function nowIST() {
 }
 const fmt = n => "₹" + Number(n).toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isTracked = it => it.stock !== null && it.stock !== undefined && it.stock !== "" && !isNaN(Number(it.stock));
 
 // ---------------------------------------------------------------------------
 // Tabs
 // ---------------------------------------------------------------------------
+const VIEWS = ["bill", "items", "customers", "sales", "history", "business"];
 document.querySelectorAll("header .tab").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("header .tab").forEach(b => b.classList.toggle("active", b === btn));
-    ["bill", "items", "history"].forEach(v =>
+    VIEWS.forEach(v =>
       document.getElementById("view-" + v).classList.toggle("hidden", v !== btn.dataset.view));
     if (btn.dataset.view === "history") renderHistory();
     if (btn.dataset.view === "bill") renderBillTable();
+    if (btn.dataset.view === "items") renderItems();
+    if (btn.dataset.view === "customers") renderCustomers();
+    if (btn.dataset.view === "sales") renderSales();
+    if (btn.dataset.view === "business") loadBusinessForm();
   });
 });
 
 // ---------------------------------------------------------------------------
-// Menu items
+// Business profile
 // ---------------------------------------------------------------------------
+let pendingLogo = null; // data URL chosen in the form, not yet saved; "" means remove
+function businessName() {
+  return (business.name || "").trim() || DEFAULT_BUSINESS_NAME;
+}
+function renderBrand() {
+  document.getElementById("brand").textContent =
+    (business.name || "").trim() || "BillDesk";
+  document.title = businessName() + " — BillDesk";
+}
+function validLogo(logo) {
+  return typeof logo === "string" && logo.startsWith("data:image/");
+}
+function loadBusinessForm() {
+  document.getElementById("biz-name").value = business.name || "";
+  document.getElementById("biz-address").value = business.address || "";
+  document.getElementById("biz-phone").value = business.phone || "";
+  document.getElementById("biz-gstin").value = business.gstin || "";
+  document.getElementById("biz-logo-file").value = "";
+  document.getElementById("biz-status").textContent = "";
+  pendingLogo = null;
+  updateLogoPreview(validLogo(business.logo) ? business.logo : "");
+}
+function updateLogoPreview(src) {
+  const img = document.getElementById("biz-logo-preview");
+  const removeBtn = document.getElementById("biz-logo-remove");
+  if (src) {
+    img.src = src;
+    img.classList.remove("hidden");
+    removeBtn.classList.remove("hidden");
+  } else {
+    img.removeAttribute("src");
+    img.classList.add("hidden");
+    removeBtn.classList.add("hidden");
+  }
+}
+document.getElementById("biz-logo-file").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    alert("Please choose an image file for the logo.");
+    e.target.value = "";
+    return;
+  }
+  if (file.size > MAX_LOGO_BYTES) {
+    alert("Logo is too large. Please choose an image under 300 KB.");
+    e.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingLogo = String(reader.result || "");
+    updateLogoPreview(pendingLogo);
+  };
+  reader.onerror = () => alert("Could not read that logo file.");
+  reader.readAsDataURL(file);
+});
+document.getElementById("biz-logo-remove").addEventListener("click", () => {
+  pendingLogo = "";
+  document.getElementById("biz-logo-file").value = "";
+  updateLogoPreview("");
+});
+document.getElementById("business-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("biz-name").value.trim();
+  if (!name) { alert("Business name is required."); return; }
+  const updated = {
+    name,
+    address: document.getElementById("biz-address").value.trim(),
+    phone: document.getElementById("biz-phone").value.trim(),
+    gstin: document.getElementById("biz-gstin").value.trim(),
+    logo: pendingLogo === null ? (validLogo(business.logo) ? business.logo : "") : pendingLogo
+  };
+  try {
+    store.save("billdesk_business", updated);
+  } catch (err) {
+    alert("Could not save — browser storage may be full. Try a smaller logo.");
+    return;
+  }
+  business = updated;
+  pendingLogo = null;
+  renderBrand();
+  document.getElementById("biz-status").textContent = "Saved.";
+});
+
+// ---------------------------------------------------------------------------
+// Inventory items
+// ---------------------------------------------------------------------------
+function resetItemForm() {
+  document.getElementById("item-form").reset();
+  document.getElementById("item-id").value = "";
+  document.getElementById("item-form-title").textContent = "Add Item";
+  document.getElementById("item-cancel").classList.add("hidden");
+}
 function renderItems() {
   const tbody = document.querySelector("#items-table tbody");
   tbody.innerHTML = "";
   document.getElementById("items-empty").style.display = items.length ? "none" : "";
   items.forEach(it => {
     const tr = document.createElement("tr");
+    const stockCell = isTracked(it)
+      ? (Number(it.stock) <= 0
+          ? `<span class="stock-out">0 (out of stock)</span>`
+          : esc(String(Number(it.stock))))
+      : `<span class="muted">Not tracked</span>`;
     tr.innerHTML = `<td>${esc(it.name)}</td><td>${esc(it.category)}</td>
-      <td class="num">${it.price.toFixed(2)}</td>
+      <td class="num">${Number(it.price).toFixed(2)}</td>
+      <td class="num">${stockCell}</td>
       <td style="white-space:nowrap"></td>`;
     const edit = document.createElement("button");
     edit.className = "btn small grey"; edit.textContent = "Edit";
@@ -206,8 +427,10 @@ function renderItems() {
       document.getElementById("item-name").value = it.name;
       document.getElementById("item-category").value = it.category;
       document.getElementById("item-price").value = it.price;
+      document.getElementById("item-stock").value = isTracked(it) ? Number(it.stock) : "";
       document.getElementById("item-form-title").textContent = "Edit Item";
       document.getElementById("item-cancel").classList.remove("hidden");
+      document.getElementById("item-name").focus();
     });
     const del = document.createElement("button");
     del.className = "btn small"; del.textContent = "Delete"; del.style.marginLeft = "6px";
@@ -215,6 +438,7 @@ function renderItems() {
       if (confirm("Delete " + it.name + "?")) {
         items = items.filter(x => x.id !== it.id);
         store.save("billdesk_items", items);
+        resetItemForm();
         renderItems(); renderBillTable();
       }
     });
@@ -225,30 +449,25 @@ function renderItems() {
 document.getElementById("item-form").addEventListener("submit", e => {
   e.preventDefault();
   const id = document.getElementById("item-id").value;
+  const stockRaw = document.getElementById("item-stock").value.trim();
   const data = {
     name: document.getElementById("item-name").value.trim(),
     category: document.getElementById("item-category").value.trim() || "General",
-    price: parseFloat(document.getElementById("item-price").value)
+    price: parseFloat(document.getElementById("item-price").value),
+    stock: stockRaw === "" ? null : Math.max(0, parseInt(stockRaw, 10) || 0)
   };
   if (!data.name || isNaN(data.price)) return;
   if (id) {
-    Object.assign(items.find(x => x.id === Number(id)), data);
+    const existing = items.find(x => x.id === Number(id));
+    if (existing) Object.assign(existing, data);
   } else {
     items.push({ id: Date.now(), ...data });
   }
   store.save("billdesk_items", items);
-  e.target.reset();
-  document.getElementById("item-id").value = "";
-  document.getElementById("item-form-title").textContent = "Add Menu Item";
-  document.getElementById("item-cancel").classList.add("hidden");
+  resetItemForm();
   renderItems(); renderBillTable();
 });
-document.getElementById("item-cancel").addEventListener("click", () => {
-  document.getElementById("item-form").reset();
-  document.getElementById("item-id").value = "";
-  document.getElementById("item-form-title").textContent = "Add Menu Item";
-  document.getElementById("item-cancel").classList.add("hidden");
-});
+document.getElementById("item-cancel").addEventListener("click", resetItemForm);
 
 // ---------------------------------------------------------------------------
 // New bill
@@ -260,29 +479,40 @@ function renderBillTable() {
   items.forEach(it => {
     const tr = document.createElement("tr");
     tr.dataset.price = it.price;
-    tr.innerHTML = `<td>${esc(it.name)}</td><td>${esc(it.category)}</td>
-      <td class="num">${it.price.toFixed(2)}</td>
-      <td class="num"><input class="qty" type="number" min="0" value="0" data-id="${it.id}"></td>
+    const stockNote = isTracked(it)
+      ? `<div class="muted">Stock: ${Number(it.stock)}</div>` : "";
+    tr.innerHTML = `<td>${esc(it.name)}${stockNote}</td><td>${esc(it.category)}</td>
+      <td class="num">${Number(it.price).toFixed(2)}</td>
+      <td class="num"><span class="stepper">
+        <button type="button" class="step-btn minus" data-delta="-1" aria-label="Decrease quantity">−</button>
+        <input class="qty" type="number" min="0" step="1" value="0" data-id="${it.id}" aria-label="Quantity">
+        <button type="button" class="step-btn plus" data-delta="1" aria-label="Increase quantity">+</button>
+      </span></td>
       <td class="num line-amt">0.00</td>`;
     tbody.appendChild(tr);
   });
   recalc();
 }
+function qtyOf(tr) {
+  const qty = parseInt(tr.querySelector(".qty").value, 10);
+  return isNaN(qty) || qty < 0 ? 0 : qty;
+}
 function currentLines() {
   const lines = [];
   document.querySelectorAll("#bill-table tbody tr").forEach(tr => {
-    const qty = parseInt(tr.querySelector(".qty").value) || 0;
+    const qty = qtyOf(tr);
     if (qty > 0) {
       const it = items.find(x => x.id === Number(tr.querySelector(".qty").dataset.id));
-      lines.push({ name: it.name, price: it.price, qty, amount: r2(it.price * qty) });
+      if (it) lines.push({ id: it.id, name: it.name, price: it.price, qty, amount: r2(it.price * qty) });
     }
   });
   return lines;
 }
 function recalc() {
   document.querySelectorAll("#bill-table tbody tr").forEach(tr => {
-    const qty = parseInt(tr.querySelector(".qty").value) || 0;
+    const qty = qtyOf(tr);
     tr.querySelector(".line-amt").textContent = (parseFloat(tr.dataset.price) * qty).toFixed(2);
+    tr.querySelector(".step-btn.minus").disabled = qty <= 0;
   });
   const disc = parseFloat(document.getElementById("discount").value) || 0;
   const t = computeTotals(currentLines(), disc);
@@ -292,18 +522,47 @@ function recalc() {
   document.getElementById("t-sgst").textContent = fmt(t.sgst);
   document.getElementById("t-grand").textContent = fmt(t.grandTotal);
 }
-document.getElementById("bill-table").addEventListener("input", recalc);
+document.getElementById("bill-table").addEventListener("click", e => {
+  const btn = e.target.closest(".step-btn");
+  if (!btn) return;
+  const input = btn.closest("tr").querySelector(".qty");
+  const next = Math.max(0, (parseInt(input.value, 10) || 0) + Number(btn.dataset.delta));
+  input.value = next;
+  recalc();
+});
+document.getElementById("bill-table").addEventListener("input", e => {
+  if (e.target.classList.contains("qty")) {
+    const qty = parseInt(e.target.value, 10);
+    if (!isNaN(qty) && qty < 0) e.target.value = 0;
+  }
+  recalc();
+});
 document.getElementById("discount").addEventListener("input", recalc);
 
 function receiptHTML(bill) {
   const rows = bill.lines.map(l =>
-    `<tr><td>${esc(l.name)}</td><td class="num">${l.qty}</td><td class="num">${l.price.toFixed(2)}</td><td class="num">${l.amount.toFixed(2)}</td></tr>`).join("");
+    `<tr><td>${esc(l.name)}</td><td class="num">${l.qty}</td><td class="num">${Number(l.price).toFixed(2)}</td><td class="num">${Number(l.amount).toFixed(2)}</td></tr>`).join("");
   const discRow = bill.discountAmt > 0
     ? `<div class="total-line"><span>Discount (${bill.discountPct}%)</span><span>− ${fmt(bill.discountAmt)}</span></div>` : "";
+  const logoRow = validLogo(business.logo)
+    ? `<img class="logo" src="${esc(business.logo)}" alt="">` : "";
+  const addressRow = (business.address || "").trim()
+    ? `<p class="center muted" style="white-space:pre-line">${esc(business.address.trim())}</p>` : "";
+  const phoneRow = (business.phone || "").trim()
+    ? `<p class="center muted">Phone: ${esc(business.phone.trim())}</p>` : "";
+  const gstinRow = (business.gstin || "").trim()
+    ? `<p class="center muted">GSTIN: ${esc(business.gstin.trim())}</p>` : "";
+  const customerBits = [bill.customerName, bill.customerPhone]
+    .map(s => (s || "").trim()).filter(Boolean);
+  const customerRow = customerBits.length
+    ? `<div class="total-line"><span>Customer</span><span>${esc(customerBits.join(" · "))}</span></div>` : "";
   return `<div class="receipt">
-    <h1>${esc(BUSINESS_NAME)}</h1>
+    ${logoRow}
+    <h1>${esc(businessName())}</h1>
+    ${addressRow}${phoneRow}${gstinRow}
     <p class="center muted">Tax Invoice</p><hr>
-    <div class="total-line"><span>Bill No: ${bill.billNo}</span><span>${bill.createdAt}</span></div><hr>
+    <div class="total-line"><span>Bill No: ${esc(bill.billNo)}</span><span>${esc(bill.createdAt)}</span></div>
+    ${customerRow}<hr>
     <table><tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>${rows}</table><hr>
     <div class="total-line"><span>Subtotal</span><span>${fmt(bill.subtotal)}</span></div>
     ${discRow}
@@ -313,7 +572,7 @@ function receiptHTML(bill) {
     <p class="center muted">Thank you! Visit again.</p></div>
     <div class="no-print" style="text-align:center; margin-top:12px">
       <button class="btn" onclick="window.print()">Print Bill</button>
-      <button class="btn grey" onclick="document.getElementById('receipt-wrap').classList.add('hidden')">Close</button>
+      <button class="btn grey" onclick="this.closest('.hidden, #receipt-wrap, #hist-receipt') && this.parentElement.parentElement.classList.add('hidden')">Close</button>
     </div>`;
 }
 document.getElementById("create-bill").addEventListener("click", () => {
@@ -326,17 +585,129 @@ document.getElementById("create-bill").addEventListener("click", () => {
   const bill = {
     billNo: date.replaceAll("-", "") + "-" + String(seq).padStart(3, "0"),
     date, createdAt: nowIST(), lines,
+    customerName: document.getElementById("customer-name").value.trim(),
+    customerPhone: document.getElementById("customer-phone").value.trim(),
     discountPct: disc, ...t
   };
   bills.push(bill);
   store.save("billdesk_bills", bills);
+  // Deduct tracked stock for what was sold (never below 0).
+  let stockChanged = false;
+  lines.forEach(l => {
+    const it = items.find(x => x.id === l.id);
+    if (it && isTracked(it)) {
+      it.stock = Math.max(0, Number(it.stock) - l.qty);
+      stockChanged = true;
+    }
+  });
+  if (stockChanged) store.save("billdesk_items", items);
   const wrap = document.getElementById("receipt-wrap");
   wrap.innerHTML = receiptHTML(bill);
   wrap.classList.remove("hidden");
-  document.querySelectorAll("#bill-table .qty").forEach(q => q.value = 0);
+  document.getElementById("customer-name").value = "";
+  document.getElementById("customer-phone").value = "";
   document.getElementById("discount").value = 0;
-  recalc();
+  renderBillTable(); // resets quantities and refreshes stock notes
+  renderItems();
 });
+
+// ---------------------------------------------------------------------------
+// Customers — grouped by phone, falling back to name, else Walk-in
+// ---------------------------------------------------------------------------
+function customerGroups() {
+  const groups = new Map();
+  bills.forEach(b => {
+    const phone = (b.customerPhone || "").trim();
+    const name = (b.customerName || "").trim();
+    let key, label;
+    if (phone) {
+      key = "phone:" + phone.replace(/[\s-]/g, "");
+      label = name || phone;
+    } else if (name) {
+      key = "name:" + name.toLowerCase();
+      label = name;
+    } else {
+      key = "walk-in";
+      label = "Walk-in (no customer)";
+    }
+    if (!groups.has(key)) {
+      groups.set(key, { key, label, phone, bills: [], total: 0, lastVisit: "" });
+    }
+    const g = groups.get(key);
+    if (name && g.label === g.phone) g.label = name;
+    if (phone && !g.phone) g.phone = phone;
+    g.bills.push(b);
+    g.total = r2(g.total + (Number(b.grandTotal) || 0));
+    const when = b.createdAt || b.date || "";
+    if (when > g.lastVisit) g.lastVisit = when;
+  });
+  return [...groups.values()].sort((a, b) => {
+    if (a.key === "walk-in") return 1;
+    if (b.key === "walk-in") return -1;
+    return b.lastVisit.localeCompare(a.lastVisit);
+  });
+}
+function renderCustomers() {
+  const list = document.getElementById("customers-list");
+  list.innerHTML = "";
+  const groups = customerGroups();
+  document.getElementById("customers-empty").style.display = groups.length ? "none" : "";
+  groups.forEach(g => {
+    const box = document.createElement("div");
+    box.className = "customer";
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "customer-head";
+    head.innerHTML =
+      `<span class="cname">${esc(g.label)}</span>` +
+      (g.phone && g.label !== g.phone ? `<span class="muted">${esc(g.phone)}</span>` : "") +
+      `<span>Total spent: <strong>${fmt(g.total)}</strong></span>` +
+      `<span>${g.bills.length} bill${g.bills.length === 1 ? "" : "s"}</span>` +
+      `<span class="muted">Last visit: ${esc(g.lastVisit.slice(0, 10) || "—")}</span>`;
+    const detail = document.createElement("div");
+    detail.className = "customer-detail hidden";
+    const rows = g.bills.slice().reverse().map(b => {
+      const bought = (b.lines || []).map(l => `${esc(l.name)} × ${l.qty}`).join(", ");
+      return `<tr><td>${esc(b.date || (b.createdAt || "").slice(0, 10))}</td>
+        <td>${esc(b.billNo)}</td><td>${bought}</td>
+        <td class="num">${fmt(b.grandTotal)}</td></tr>`;
+    }).join("");
+    detail.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Bill No</th><th>Items Bought</th><th class="num">Amount</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+    head.addEventListener("click", () => detail.classList.toggle("hidden"));
+    box.append(head, detail);
+    list.appendChild(box);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Sales
+// ---------------------------------------------------------------------------
+function renderSales() {
+  const today = todayIST();
+  const todayBills = bills.filter(b => b.date === today);
+  const sum = arr => r2(arr.reduce((s, b) => s + (Number(b.grandTotal) || 0), 0));
+  document.getElementById("sales-today").textContent = fmt(sum(todayBills));
+  document.getElementById("sales-today-count").textContent =
+    `${todayBills.length} bill${todayBills.length === 1 ? "" : "s"} today`;
+  document.getElementById("sales-overall").textContent = fmt(sum(bills));
+  document.getElementById("sales-overall-count").textContent =
+    `${bills.length} bill${bills.length === 1 ? "" : "s"} in total`;
+  const tbody = document.querySelector("#sales-table tbody");
+  tbody.innerHTML = "";
+  const [y, m, d] = today.split("-").map(Number);
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(Date.UTC(y, m - 1, d - i));
+    const dateStr = dt.toISOString().slice(0, 10);
+    const dayBills = bills.filter(b => b.date === dateStr);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${dateStr}${i === 0 ? " (today)" : ""}</td>
+      <td class="num">${dayBills.length}</td>
+      <td class="num">${sum(dayBills).toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // History
@@ -347,12 +718,15 @@ function renderHistory() {
   const day = bills.filter(b => b.date === dateEl.value).slice().reverse();
   const tbody = document.querySelector("#hist-table tbody");
   tbody.innerHTML = "";
-  day.forEach((b, i) => {
+  day.forEach(b => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${b.billNo}</td><td>${b.createdAt.slice(11, 16)}</td>
-      <td class="num">${b.subtotal.toFixed(2)}</td>
-      <td class="num">${(b.cgst + b.sgst).toFixed(2)}</td>
-      <td class="num">${b.grandTotal.toFixed(2)}</td><td></td>`;
+    const customer = [(b.customerName || "").trim(), (b.customerPhone || "").trim()]
+      .filter(Boolean).join(" · ") || "Walk-in";
+    tr.innerHTML = `<td>${esc(b.billNo)}</td><td>${esc((b.createdAt || "").slice(11, 16))}</td>
+      <td>${esc(customer)}</td>
+      <td class="num">${Number(b.subtotal).toFixed(2)}</td>
+      <td class="num">${(Number(b.cgst) + Number(b.sgst)).toFixed(2)}</td>
+      <td class="num">${Number(b.grandTotal).toFixed(2)}</td><td></td>`;
     const btn = document.createElement("button");
     btn.className = "btn small grey"; btn.textContent = "View / Reprint";
     btn.addEventListener("click", () => {
@@ -372,6 +746,7 @@ function renderHistory() {
 document.getElementById("hist-view").addEventListener("click", renderHistory);
 
 // Init
+renderBrand();
 renderItems();
 renderBillTable();
 </script>

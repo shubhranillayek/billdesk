@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Billing{% endblock %} — Restaurant Billing</title>
+<title>{% block title %}Billing{% endblock %} — {{ business.name }}</title>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -22,9 +22,9 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; }
   td.num, th.num { text-align: right; }
-  input[type=text], input[type=number], input[type=date] {
+  input[type=text], input[type=number], input[type=date], input[type=tel] {
     padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-  input[type=number].qty { width: 70px; }
+  input[type=number].qty { width: 56px; text-align: center; }
   .btn { background: #c96f4a; color: #fff; border: 0; border-radius: 6px;
          padding: 9px 16px; font-size: 14px; cursor: pointer; }
   .btn:hover { background: #b25f3d; }
@@ -37,16 +37,31 @@
   .grand { font-weight: 700; font-size: 18px; border-top: 2px solid #222;
            margin-top: 6px; padding-top: 8px; }
   .muted { color: #777; font-size: 13px; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; }
+  .stepper button { width: 32px; height: 32px; border-radius: 50%;
+                    border: 1px solid #c96f4a; background: #fff; color: #c96f4a;
+                    font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+  .stepper button:hover { background: #c96f4a; color: #fff; }
+  .stepper button:active { background: #b25f3d; color: #fff; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stat { flex: 1 1 200px; background: #fff; border: 1px solid #e3e0d8;
+          border-radius: 10px; padding: 16px; }
+  .stat .label { font-size: 12px; color: #666; text-transform: uppercase;
+                 letter-spacing: .04em; }
+  .stat .value { font-size: 26px; font-weight: 700; margin: 6px 0 2px; }
   @media print { header, .no-print { display: none !important; } }
 </style>
 {% block head %}{% endblock %}
 </head>
 <body>
 <header class="no-print">
-  <span class="brand">Restaurant Billing</span>
+  <span class="brand">{{ business.name }}</span>
   <a href="{{ url_for('index') }}">New Bill</a>
-  <a href="{{ url_for('items_list') }}">Menu Items</a>
+  <a href="{{ url_for('items_list') }}">Inventory</a>
+  <a href="{{ url_for('customers') }}">Customers</a>
+  <a href="{{ url_for('sales') }}">Sales</a>
   <a href="{{ url_for('history') }}">Bill History</a>
+  <a href="{{ url_for('business') }}">Business</a>
 </header>
 <main>
 {% block content %}{% endblock %}

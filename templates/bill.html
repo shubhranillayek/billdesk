@@ -22,10 +22,19 @@
   <a class="btn grey" href="{{ url_for('index') }}" style="text-decoration:none">New Bill</a>
 </div>
 <div class="receipt">
-  <h1>{{ business_name }}</h1>
+  <h1>{{ business.name }}</h1>
+  {% if business.address %}<p class="center muted" style="margin:2px 0">{{ business.address }}</p>{% endif %}
+  {% if business.phone %}<p class="center muted" style="margin:2px 0">Phone: {{ business.phone }}</p>{% endif %}
+  {% if business.gstin %}<p class="center muted" style="margin:2px 0">GSTIN: {{ business.gstin }}</p>{% endif %}
   <p class="center muted">Tax Invoice</p>
   <hr>
   <div class="total-line"><span>Bill No: {{ bill.bill_no }}</span><span>{{ bill.created_at }}</span></div>
+  {% if bill.customer_name or bill.customer_phone %}
+  <div class="total-line">
+    <span>Customer: {{ bill.customer_name or '' }}</span>
+    <span>{{ bill.customer_phone or '' }}</span>
+  </div>
+  {% endif %}
   <hr>
   <table>
     <tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>

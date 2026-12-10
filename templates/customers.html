@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+{% if detail is not none %}
+<div class="card">
+  <p style="margin-top:0"><a href="{{ url_for('customers') }}">← All Customers</a></p>
+  <h1>
+    {% if detail.walkin %}Walk-in (no customer)
+    {% elif detail.name %}{{ detail.name }}
+    {% else %}{{ detail.phone }}{% endif %}
+  </h1>
+  {% if detail.phone and detail.name %}<p class="muted" style="margin-top:-6px">{{ detail.phone }}</p>{% endif %}
+  <p><strong>Total spent: ₹{{ "%.2f"|format(detail.total_spent) }}</strong>
+     <span class="muted">({{ detail.bill_count }} bills)</span></p>
+  {% if detail_bills %}
+  <table>
+    <tr><th>Date / Time</th><th>Bill No</th><th>Items</th><th class="num">Grand Total</th></tr>
+    {% for entry in detail_bills %}
+    <tr>
+      <td style="white-space:nowrap">{{ entry.bill.created_at }}</td>
+      <td><a href="{{ url_for('view_bill', bill_id=entry.bill.id) }}">{{ entry.bill.bill_no }}</a></td>
+      <td>
+        {% for it in entry['items'] %}{{ it.name }} × {{ it.qty }}{% if not loop.last %}, {% endif %}{% endfor %}
+      </td>
+      <td class="num">₹{{ "%.2f"|format(entry.bill.grand_total) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No bills for this customer yet.</p>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <h1>Customers</h1>
+  {% if customers %}
+  <table>
+    <tr><th>Customer</th><th>Phone</th><th class="num">Bills</th><th class="num">Total Spent</th><th>Last Visit</th><th></th></tr>
+    {% for c in customers %}
+    <tr>
+      <td>
+        {% if c.kind == 'walkin' %}Walk-in (no customer)
+        {% elif c.name %}{{ c.name }}
+        {% else %}<span class="muted">—</span>{% endif %}
+      </td>
+      <td>{{ c.phone or '—' }}</td>
+      <td class="num">{{ c.bill_count }}</td>
+      <td class="num">₹{{ "%.2f"|format(c.total_spent) }}</td>
+      <td style="white-space:nowrap">{{ c.last_visit }}</td>
+      <td>
+        {% if c.kind == 'phone' %}
+          <a href="{{ url_for('customer_detail', phone=c.phone) }}">View purchases</a>
+        {% elif c.kind == 'name' %}
+          <a href="{{ url_for('customer_detail', name=c.name) }}">View purchases</a>
+        {% else %}
+          <a href="{{ url_for('customer_detail') }}">View purchases</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No customers yet. Add a customer name or phone while creating a bill.</p>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

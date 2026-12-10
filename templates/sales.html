@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sales{% endblock %}
+{% block content %}
+<h1 style="margin-bottom:12px">Sales</h1>
+<div class="stats" style="margin-bottom:16px">
+  <div class="stat">
+    <div class="label">Today ({{ today }})</div>
+    <div class="value">₹{{ "%.2f"|format(today_stats.total) }}</div>
+    <div class="muted">{{ today_stats.count }} bills</div>
+  </div>
+  <div class="stat">
+    <div class="label">Overall</div>
+    <div class="value">₹{{ "%.2f"|format(overall_stats.total) }}</div>
+    <div class="muted">{{ overall_stats.count }} bills</div>
+  </div>
+</div>
+<div class="card">
+  <h2>Last 7 Days</h2>
+  <table>
+    <tr><th>Date</th><th class="num">Bills</th><th class="num">Total</th></tr>
+    {% for day in last_7_days %}
+    <tr>
+      <td>{{ day.date }}{% if day.date == today %} <span class="muted">(today)</span>{% endif %}</td>
+      <td class="num">{{ day.count }}</td>
+      <td class="num">₹{{ "%.2f"|format(day.total) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

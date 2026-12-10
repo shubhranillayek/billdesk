@@ -4,17 +4,35 @@
 <div class="card">
   <h1>New Bill</h1>
   {% if not items %}
-    <p class="muted">No menu items yet. <a href="{{ url_for('items_list') }}">Add items first</a>.</p>
+    <p class="muted">No items yet. <a href="{{ url_for('items_list') }}">Add items first</a>.</p>
   {% else %}
   <form method="post" action="{{ url_for('create_bill') }}" id="bill-form">
+    <div class="row" style="margin-bottom:14px">
+      <div class="field">
+        <label>Customer Name (optional)</label>
+        <input type="text" name="customer_name" placeholder="Customer name">
+      </div>
+      <div class="field">
+        <label>Customer Phone (optional)</label>
+        <input type="tel" name="customer_phone" placeholder="Phone number">
+      </div>
+    </div>
     <table>
       <tr><th>Item</th><th>Category</th><th class="num">Price (₹)</th><th class="num">Qty</th><th class="num">Amount (₹)</th></tr>
       {% for item in items %}
       <tr>
-        <td>{{ item.name }}<input type="hidden" name="item_id" value="{{ item.id }}"></td>
+        <td>{{ item.name }}<input type="hidden" name="item_id" value="{{ item.id }}">
+          {% if item.stock is not none %}<div class="muted">Stock: {{ item.stock }}</div>{% endif %}
+        </td>
         <td>{{ item.category }}</td>
         <td class="num" data-price="{{ item.price }}">{{ "%.2f"|format(item.price) }}</td>
-        <td class="num"><input class="qty" type="number" name="qty_{{ item.id }}" min="0" value="0"></td>
+        <td class="num">
+          <span class="stepper">
+            <button type="button" class="step-btn" data-step="-1" aria-label="Decrease quantity of {{ item.name }}">−</button>
+            <input class="qty" type="number" name="qty_{{ item.id }}" min="0" value="0">
+            <button type="button" class="step-btn" data-step="1" aria-label="Increase quantity of {{ item.name }}">+</button>
+          </span>
+        </td>
         <td class="num line-amt">0.00</td>
       </tr>
       {% endfor %}
@@ -40,7 +58,6 @@
 </div>
 <script>
   const GST = {{ gst_rate }};
-  const rows = document.querySelectorAll('#bill-form table tr');
   function recalc() {
     let sub = 0;
     document.querySelectorAll('#bill-form table tr').forEach(tr => {
@@ -63,6 +80,14 @@
     document.getElementById('t-sgst').textContent = '₹' + sgst.toFixed(2);
     document.getElementById('t-grand').textContent = '₹' + (taxable + gst).toFixed(2);
   }
+  document.querySelectorAll('.step-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const qtyEl = btn.closest('.stepper').querySelector('.qty');
+      const next = (parseInt(qtyEl.value) || 0) + parseInt(btn.dataset.step);
+      qtyEl.value = Math.max(next, 0);
+      recalc();
+    });
+  });
   document.querySelectorAll('.qty, #discount').forEach(el => el.addEventListener('input', recalc));
   recalc();
 </script>
