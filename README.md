@@ -117,3 +117,7 @@ machine/server with login, stock safety and manual backups.
 - Day-end and monthly sales reports
 - Separate staff accounts (today there is one shared admin login)
 - GST reports for filing
+
+---
+
+Built by [Shubhranil Layek](https://shubhranillayek.github.io/). I wrote about why I built it here: [Why I Built BillDesk: Billing Software for Small Shops in India](https://shubhranillayek.github.io/blog/why-i-built-billing-software-small-shops-billdesk/)
